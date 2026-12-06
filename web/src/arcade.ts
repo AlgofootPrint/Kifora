@@ -230,7 +230,7 @@ export async function viewDuel(c: Ctx, id: number, token: number, quiet = false)
   if (!c.live(token)) return;
   const who = (a: string) => (d.bot && a === d.white ? BOT_NAME : a ? shortAddr(a) + (a === me ? ' (you)' : '') : '—');
   const status = d.status === 'open'
-    ? (me === d.black ? 'Waiting for an opponent — send your friend the invite link.' : 'This duel is open.')
+    ? (me === d.black ? 'Waiting for an opponent — send your friend the invite link.' : me ? 'This duel is open — take the white seat.' : 'This duel is open — connect Adena to take the white seat.')
     : d.status === 'finished'
       ? `${who(d.winner)} wins by ${d.reason}.`
       : myTurn ? (d.bot ? 'Your move — the bot answers in the same transaction.' : 'Your move — capture first to win.') : `${d.toMove === 'black' ? 'Black' : 'White'} to play.`;
@@ -243,7 +243,7 @@ export async function viewDuel(c: Ctx, id: number, token: number, quiet = false)
   }
   if (!me) actions.append(c.walletHelp());
   const share = d.status === 'open'
-    ? inviteBox(c, id)
+    ? (me === d.black ? inviteBox(c, id) : null)
     : d.bot ? null : h('p', { class: 'small' }, copyButton(c, id, 'Copy link to this duel', 'link-btn'));
   const moves = (d.moves ?? []).map((mv, i) => h('li', { class: mv.c === 'B' ? 'mb' : 'mw' }, h('span', { class: 'n' }, String(i + 1)), mv.p, mv.cap ? h('span', { class: 'cap' }, `×${mv.cap}`) : null));
   c.shell(h('div', { class: 'game' },
