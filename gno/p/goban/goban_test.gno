@@ -218,7 +218,7 @@ func TestResignAndSGF(t *testing.T) {
 		t.Fatalf("result %s", g.Result())
 	}
 	got := g.SGF(SGFInfo{BlackName: "alice", WhiteName: "bob]x"})
-	want := `(;GM[1]FF[4]CA[UTF-8]AP[Kosumi:1]RU[Chinese]SZ[9]KM[7.5]PB[alice]PW[bob\]x]RE[B+R];B[ee];W[cg];B[])`
+	want := `(;GM[1]FF[4]CA[UTF-8]AP[Kifora:1]RU[Chinese]SZ[9]KM[7.5]PB[alice]PW[bob\]x]RE[B+R];B[ee];W[cg];B[])`
 	if got != want {
 		t.Fatalf("sgf\n got %s\nwant %s", got, want)
 	}

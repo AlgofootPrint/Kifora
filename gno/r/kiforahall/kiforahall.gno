@@ -1,4 +1,4 @@
-// Package hall hosts quick Go-family games on Gno.land, built on the
+// Package kiforahall hosts quick Go-family games on Gno.land, built on the
 // same goban rules engine as the Kifora realm:
 //
 //   - Atari Duel: first capture wins. The classic way Go is taught to

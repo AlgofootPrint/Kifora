@@ -120,3 +120,40 @@ func TestBotDuel(cur realm, t *testing.T) {
 	}
 	t.Logf("bot duel ended: status=%s winner=%s reason=%s moves=%d", d.Status, d.Winner, d.Reason, len(d.Game.Moves))
 }
+
+func TestGnowebPages(cur realm, t *testing.T) {
+	erin := testutils.TestAddress("erin")
+	testing.SetRealm(testing.NewUserRealm(erin))
+	open := OpenDuel(cross(cur))
+	testing.SetRealm(testing.NewUserRealm(erin))
+	bot := BotDuel(cross(cur))
+	testing.SetRealm(testing.NewUserRealm(erin))
+	DuelMove(cross(cur), bot, "E5")
+
+	home := Render("")
+	for _, want := range []string{"func=OpenDuel", "func=BotDuel", "func=JoinDuel", ":duel/" + strconv.Itoa(bot), ":hunt/"} {
+		if !strings.Contains(home, want) {
+			t.Fatalf("hall page missing %q", want)
+		}
+	}
+	op := Render("duel/" + strconv.Itoa(open))
+	if !strings.Contains(op, "Take the white seat") || !strings.Contains(op, "func=JoinDuel") {
+		t.Fatal("open duel page has no join link")
+	}
+	bp := Render("duel/" + strconv.Itoa(bot))
+	for _, want := range []string{"func=DuelMove", "func=ResignDuel", "data:image/svg+xml;base64,", "1.B E5"} {
+		if !strings.Contains(bp, want) {
+			t.Fatalf("duel page missing %q", want)
+		}
+	}
+	hp := Render("hunt/3")
+	if !strings.Contains(hp, "func=Solve") || !strings.Contains(hp, "Pillar") {
+		t.Fatal("puzzle page has no answer link")
+	}
+	if !strings.Contains(Render("hunt"), "Today's puzzle") {
+		t.Fatal("hunt shows today's puzzle")
+	}
+	if !strings.Contains(Render("duel/999"), "Not found") || !strings.Contains(Render("hunt/99"), "Not found") {
+		t.Fatal("bad ids should render not found")
+	}
+}

@@ -24,7 +24,7 @@ func sgfEscape(s string) string {
 // Go client (Sabaki, KGS, OGS, KaTrain…) can open and analyse.
 func (g *Game) SGF(info SGFInfo) string {
 	var sb strings.Builder
-	sb.WriteString("(;GM[1]FF[4]CA[UTF-8]AP[Kosumi:1]RU[Chinese]")
+	sb.WriteString("(;GM[1]FF[4]CA[UTF-8]AP[Kifora:1]RU[Chinese]")
 	sb.WriteString("SZ[" + strconv.Itoa(g.Board.Size) + "]")
 	sb.WriteString("KM[" + FormatHalf(g.KomiHalf) + "]")
 	if info.BlackName != "" {
