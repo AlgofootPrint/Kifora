@@ -131,10 +131,11 @@ let heroGame: GameView | null = null;
 // game: the hand places each recorded stone in turn.
 let heroFull: GameView | null = null;
 let heroK = 0;
+let heroLabel = 'Game';
 const REPLAY_START = 4;
 function heroCaption() {
   const cap = document.querySelector('.hero-cap');
-  if (cap && heroFull) cap.textContent = `Replay · Game #${heroFull.id} · move ${heroK} of ${heroFull.moves?.length ?? 0}`;
+  if (cap && heroFull) cap.textContent = `Replay · ${heroLabel} #${heroFull.id} · move ${heroK} of ${heroFull.moves?.length ?? 0}`;
 }
 function stepReplay(token: number) {
   if (!heroFull || token !== renderToken) return;
@@ -177,7 +178,7 @@ async function paintHero(token: number) {
   if (use3d) {
     const { Board3D } = await load3d();
     if (token !== renderToken) return;
-    const heroKey = -100 - Number(slot.dataset.id);
+    const heroKey = slot.dataset.duel ? -10000 - Number(slot.dataset.duel) : -100 - Number(slot.dataset.id);
     if (b3 && b3Id === heroKey) b3.update(heroGame, { hero: true }); // keep the spin going
     else {
       dispose3d();
@@ -221,7 +222,7 @@ async function viewLobby(token: number, quiet = false) {
     shell(skeleton());
   }
   let lobby: LobbyView;
-  let duels: { status: string; moveCount: number }[] = [];
+  let duels: { id: number; status: string; moveCount: number }[] = [];
   try {
     const [l, d] = await Promise.all([
       fetchLobby(net),
@@ -250,6 +251,8 @@ async function viewLobby(token: number, quiet = false) {
   const longest = [...lobby.matches].filter((m) => m.status === 'finished').sort((a, b) => (b.moveCount ?? 0) - (a.moveCount ?? 0))[0];
   const featured = playing ?? longest ?? live[0];
   const replaying = !playing && !!longest;
+  // no Go game to show yet (e.g. a fresh deployment): replay the longest finished Atari Duel instead
+  const duelHero = featured ? undefined : [...duels].filter((d) => d.status === 'finished' && d.moveCount > REPLAY_START).sort((a, b) => b.moveCount - a.moveCount)[0];
   const moves = lobby.matches.reduce((s, m) => s + (m.moveCount ?? 0), 0) + duels.reduce((s, d) => s + (d.moveCount ?? 0), 0);
   const games = lobby.matches.filter((m) => m.status !== 'open').length + duels.filter((d) => d.status !== 'open').length;
 
@@ -268,10 +271,12 @@ async function viewLobby(token: number, quiet = false) {
         h('div', {}, h('dt', {}, 'Stones on chain'), h('dd', {}, String(moves))),
         h('div', {}, h('dt', {}, 'Paid to winners'), h('dd', {}, formatGnot(paid).replace('Friendly', '0 GNOT'))))),
     h('figure', { class: 'hero-board' },
-      featured ? h('a', { href: `#/game/${featured.id}`, 'aria-label': `Open game ${featured.id}`, class: 'hero-link' }, h('div', { class: 'board-slot hero-slot', 'data-id': featured.id })) : emptyBoardArt(),
+      featured ? h('a', { href: `#/game/${featured.id}`, 'aria-label': `Open game ${featured.id}`, class: 'hero-link' }, h('div', { class: 'board-slot hero-slot', 'data-id': featured.id }))
+        : duelHero ? h('a', { href: `#/atari/${duelHero.id}`, 'aria-label': `Open Atari Duel ${duelHero.id}`, class: 'hero-link' }, h('div', { class: 'board-slot hero-slot', 'data-duel': duelHero.id }))
+        : emptyBoardArt(),
       h('figcaption', {},
-        featured && canWebGL() ? heroToggle() : null,
-        h('span', { class: 'hero-cap' }, featured ? (replaying ? `Replay · Game #${featured.id}` : `Game #${featured.id} · ${featured.status === 'active' ? 'live now' : featured.result}`) : 'An empty board, waiting for the first stone.'))),
+        (featured || duelHero) && canWebGL() ? heroToggle() : null,
+        h('span', { class: 'hero-cap' }, duelHero ? `Replay · Atari Duel #${duelHero.id}` : featured ? (replaying ? `Replay · Game #${featured.id}` : `Game #${featured.id} · ${featured.status === 'active' ? 'live now' : featured.result}`) : 'An empty board, waiting for the first stone.'))),
   );
 
   const openList = h('section', { class: 'block' },
@@ -317,10 +322,14 @@ async function viewLobby(token: number, quiet = false) {
   const slots = Array.from(document.querySelectorAll<HTMLElement>('.board-slot'));
   await Promise.all(slots.map(async (slot) => {
     try {
-      const g = await fetchGame(net, Number(slot.dataset.id));
+      const isDuel = !!slot.dataset.duel;
+      const g: GameView = isDuel
+        ? JSON.parse(await qrender(net, `api/duel/${slot.dataset.duel}`, ARCADE_PATH))
+        : await fetchGame(net, Number(slot.dataset.id));
       if (token !== renderToken) return;
       if (slot.classList.contains('hero-slot')) {
-        if (replaying && (g.moves?.length ?? 0) > REPLAY_START) {
+        heroLabel = isDuel ? 'Atari Duel' : 'Game';
+        if ((replaying || isDuel) && (g.moves?.length ?? 0) > REPLAY_START) {
           heroFull = g;
           heroK = REPLAY_START;
           heroGame = positionAfter(g, heroK);
