@@ -2,7 +2,7 @@ import './style.css';
 import { renderBoard } from './board';
 import { currentNetwork, gnowebUrl, NETWORKS } from './config';
 import { formatDuration, formatGnot, fromCoord, humanizeError, shortAddr } from './coords';
-import { fetchGame, fetchLobby, qrender } from './rpc';
+import { fetchGame, fetchLobby, pollDelay, qrender, rpcFailing } from './rpc';
 import { positionAfter } from './replay';
 import { ARCADE_PATH } from './config';
 import type { GameView, LobbyView, MatchHead } from './types';
@@ -216,7 +216,7 @@ function heroToggle() {
 
 let lobbySig = '';
 async function viewLobby(token: number, quiet = false) {
-  const again = () => (pollTimer = window.setTimeout(() => token === renderToken && viewLobby(token, true), 15000));
+  const again = () => (pollTimer = window.setTimeout(() => token === renderToken && viewLobby(token, true), pollDelay(net.id === 'local' ? 15000 : 30000)));
   if (!quiet) {
     lobbySig = '';
     shell(skeleton());
@@ -435,21 +435,34 @@ function dispose3d() {
   b3Key = '';
 }
 
+let lostNoticeShown = false;
 async function viewGame(id: number, token: number, quiet = false) {
   if (!quiet) shell(skeleton());
   let g: GameView;
   try {
     g = await fetchGame(net, id);
   } catch (e: any) {
-    if (token === renderToken) shell(errorPanel(String(e.message), () => viewGame(id, token)));
+    if (token !== renderToken) return;
+    if (quiet) {
+      // keep the board on screen and reconnect quietly; say so once
+      if (!lostNoticeShown) toast('err', 'Lost contact with the chain for a moment. Your game is safe; reconnecting…', 6000);
+      lostNoticeShown = true;
+      pollTimer = window.setTimeout(() => token === renderToken && viewGame(id, token, true), pollDelay(10000));
+      return;
+    }
+    shell(errorPanel(String(e.message), () => viewGame(id, token)));
     return;
+  }
+  if (lostNoticeShown && !rpcFailing()) {
+    lostNoticeShown = false;
+    toast('ok', 'Reconnected.');
   }
   if (token !== renderToken) return;
   if (pending && g.board && g.board[pending.y * g.size + pending.x] !== '.') pending = null;
   const sig = JSON.stringify({ ...g, now: 0 }) + JSON.stringify(pending) + w.wallet.address;
   const schedule = () => {
     if (g.status === 'active' || g.status === 'open') {
-      pollTimer = window.setTimeout(() => token === renderToken && viewGame(id, token, true), net.id === 'local' ? 2500 : 5000);
+      pollTimer = window.setTimeout(() => token === renderToken && viewGame(id, token, true), pollDelay(net.id === 'local' ? 2500 : 10000));
     }
   };
   if (quiet && sig === lastSig) return schedule();

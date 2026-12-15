@@ -4,7 +4,7 @@
 import { ARCADE_PATH, gnowebUrl, type Network } from './config';
 import { shortAddr } from './coords';
 import { GAMES, type GameEntry } from './games';
-import { qrender } from './rpc';
+import { pollDelay, qrender } from './rpc';
 import type { GameView } from './types';
 import { wallet } from './wallet';
 
@@ -190,7 +190,7 @@ export async function viewAtari(c: Ctx, token: number) {
             h('span', { class: 'rank' }, String(i + 1).padStart(2, '0')), h('span', { class: 'mono' }, shortAddr(p.addr)),
             h('span', { class: 'rating' }, String(p.wins)), h('span', { class: 'wl' }, 'wins')))) : h('p', { class: 'empty' }, 'Nobody has beaten the bot yet.')))),
   );
-  c.poll(() => viewAtari(c, token), 15000);
+  c.poll(() => viewAtari(c, token), pollDelay(30000));
 }
 
 let duelSig = '';
@@ -205,14 +205,14 @@ export async function viewDuel(c: Ctx, id: number, token: number, quiet = false)
     d = await api<DuelView>(c.net, `api/duel/${id}`);
     if ((d as any).error) throw new Error('That duel does not exist.');
   } catch (e: any) {
-    if (quiet) return c.poll(() => viewDuel(c, id, token, true), 5000);
+    if (quiet) return c.poll(() => viewDuel(c, id, token, true), pollDelay(10000));
     if (c.live(token)) c.shell(c.errorPanel(String(e.message), () => viewDuel(c, id, token)));
     return;
   }
   if (!c.live(token)) return;
   const me = wallet.address;
   const sig = JSON.stringify({ ...d, now: 0 }) + me;
-  const again = () => d.status !== 'finished' && c.poll(() => viewDuel(c, id, token, true), c.net.id === 'local' ? 2500 : 5000);
+  const again = () => d.status !== 'finished' && c.poll(() => viewDuel(c, id, token, true), pollDelay(c.net.id === 'local' ? 2500 : 10000));
   if (quiet && sig === duelSig) return void again();
   duelSig = sig;
 
