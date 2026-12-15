@@ -55,7 +55,7 @@ export async function connect(net: Network): Promise<WalletState> {
 
 /**
  * Gas grows with the game record (the realm re-persists it each move),
- * so callers pass the current move count. Onyx's minimum price is
+ * so callers pass the current move count. The minimum price (mainnet and Onyx) is
  * 1ugnot per 1000 gas; we add 20% headroom to the fee.
  */
 export function gasFor(moveCount = 0): { gasWanted: number; gasFee: number } {

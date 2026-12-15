@@ -1,5 +1,5 @@
 export interface Network {
-  id: 'local' | 'onyx';
+  id: 'local' | 'onyx' | 'mainnet';
   label: string;
   rpc: string;
   chainId: string;
@@ -11,6 +11,13 @@ export const ARCADE_PATH = 'gno.land/r/g1sxrhkjssta3hz5ulypy05vmcj44nk7a5fnm6wz/
 export const GOBAN_PATH = 'gno.land/p/g1sxrhkjssta3hz5ulypy05vmcj44nk7a5fnm6wz/goban';
 
 export const NETWORKS: Record<Network['id'], Network> = {
+  mainnet: {
+    id: 'mainnet',
+    label: 'Gno.land mainnet',
+    rpc: 'https://rpc.gno.land:443',
+    chainId: 'gnoland-1',
+    gnoweb: 'https://gno.land',
+  },
   onyx: {
     id: 'onyx',
     label: 'Onyx testnet',
@@ -27,12 +34,12 @@ export const NETWORKS: Record<Network['id'], Network> = {
   },
 };
 
-/** Network is chosen by ?net=local|onyx, then VITE_NETWORK, then onyx. */
+/** Network is chosen by ?net=local|onyx|mainnet, then VITE_NETWORK, then mainnet. */
 export function currentNetwork(): Network {
   const q = new URLSearchParams(location.search).get('net');
   const env = import.meta.env.VITE_NETWORK as string | undefined;
-  const id = (q || env || 'onyx') as Network['id'];
-  return NETWORKS[id] ?? NETWORKS.onyx;
+  const id = (q || env || 'mainnet') as Network['id'];
+  return NETWORKS[id] ?? NETWORKS.mainnet;
 }
 
 export function gnowebUrl(net: Network, path = '', pkg = PKG_PATH): string {

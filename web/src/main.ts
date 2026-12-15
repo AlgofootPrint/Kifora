@@ -77,7 +77,7 @@ function header(): HTMLElement {
     w.wallet.address ? h('span', { class: 'mono' }, shortAddr(w.wallet.address)) : w.detect() ? 'Connect Adena' : 'Spectating',
   );
   if (!w.detect()) walletBtn.setAttribute('title', 'Install the Adena wallet to play. Watching works without one.');
-  const other = net.id === 'onyx' ? NETWORKS.local : NETWORKS.onyx;
+  const other = net.id === 'local' ? NETWORKS.mainnet : NETWORKS.local;
   // the local gnodev chain only exists on a developer's machine
   const SHOW_NET_SWITCH = import.meta.env.DEV || net.id === 'local';
   return h(
@@ -342,7 +342,8 @@ async function viewLobby(token: number, quiet = false) {
 function walletHelp() {
   return h('p', { class: 'wallet-help small' },
     'To play, install the ', h('a', { class: 'link', href: 'https://adena.app', target: '_blank', rel: 'noopener' }, 'Adena wallet'),
-    ...(net.id === 'onyx' ? [' and get free testnet GNOT from the ', h('a', { class: 'link', href: 'https://faucet.gno.land', target: '_blank', rel: 'noopener' }, 'faucet'), '.'] : ['.']));
+    ...(net.id === 'onyx' ? [' and get free testnet GNOT from the ', h('a', { class: 'link', href: 'https://faucet.gno.land', target: '_blank', rel: 'noopener' }, 'faucet'), '.']
+      : net.id === 'mainnet' ? [' with a little GNOT on Gno.land mainnet (a friend can send you some; a move costs about 0.1 GNOT).'] : ['.']));
 }
 
 function sideNote() {

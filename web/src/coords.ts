@@ -54,7 +54,7 @@ export function humanizeError(raw: string): string {
     [/still has time/i, 'Your opponent still has time on the clock.'],
     [/send exactly (\d+)ugnot/i, 'Attach exactly the challenge stake to accept.'],
     [/not playing in this match/i, "You're spectating — this wallet isn't a player in this game."],
-    [/InvalidPubKey|unknown address|account .* does not exist/i, "This wallet hasn't sent a transaction on Onyx yet. Send any small transfer from Adena once (it registers your key on chain), then try again. Need GNOT? Use faucet.gno.land."],
+    [/InvalidPubKey|unknown address|account .* does not exist/i, "This wallet hasn't sent a transaction on this network yet. Send any small transfer from Adena once (it registers your key on chain), then try again."],
     [/not playing in this duel/i, "You're spectating — this wallet isn't in this duel."],
     [/rejected|denied|cancel/i, 'Transaction cancelled in the wallet.'],
     [/insufficient/i, 'Not enough GNOT for this transaction (stake + fees).'],

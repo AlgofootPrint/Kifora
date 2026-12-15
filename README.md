@@ -9,7 +9,7 @@ Every stone is a transaction. Captures, ko and suicide are enforced by the realm
 
 <p align="center">
   <a href="https://kifora.vercel.app">Play it</a> ·
-  <a href="https://onyx.testnets.gno.land/r/g1sxrhkjssta3hz5ulypy05vmcj44nk7a5fnm6wz/kifora">Live realm on Onyx (gnoweb)</a> ·
+  <a href="https://gno.land/r/g1sxrhkjssta3hz5ulypy05vmcj44nk7a5fnm6wz/kifora">Live realm on Gno.land mainnet</a> ·
   <a href="#demo">Demo video</a> ·
   <a href="#run-it-locally">Run it locally</a>
 </p>
@@ -106,9 +106,9 @@ scripts/              e2e-local.sh, seed-local.sh, deploy-onyx.sh
 
 **Play it:** https://kifora.vercel.app
 
-## Playing on Onyx with Adena
+## Playing with Adena
 
-1. Install [Adena](https://adena.app), switch it to the **Onyx** network and get testnet GNOT from [faucet.gno.land](https://faucet.gno.land) (choose *Onyx Faucet*, paste your own address).
+1. Install [Adena](https://adena.app) and switch it to **Gno.land mainnet** (`gnoland-1`). You need a little GNOT: a move costs about 0.1 GNOT in fees and storage deposit. (To try it on the testnet instead, open the client with `?net=onyx`, switch Adena to **Onyx** and get free GNOT from [faucet.gno.land](https://faucet.gno.land).)
 2. **Brand-new wallet?** Send any small transfer from Adena first (e.g. 1 GNOT to any address). Until an account has sent one transaction its public key isn't on chain, and Adena's fee estimate fails with `InvalidPubKeyError`.
 3. Open the web client, connect, and pick a table: Go, Atari Duel (a friend via invite link, or the bot) or Daily Hunt.
 
@@ -141,7 +141,21 @@ cd web && npm test && npm run build
 
 > Windows note: the native `gno` CLI on Windows mishandles package paths for remote dependencies, which is why the toolchain runs in a Linux container.
 
-## Live deployment (Onyx testnet, `onyx-1`)
+## Live deployment (Gno.land mainnet, `gnoland-1`)
+
+| | |
+|---|---|
+| Web client | https://kifora.vercel.app |
+| Go realm (gnoweb) | https://gno.land/r/g1sxrhkjssta3hz5ulypy05vmcj44nk7a5fnm6wz/kifora |
+| Hall realm (gnoweb) | https://gno.land/r/g1sxrhkjssta3hz5ulypy05vmcj44nk7a5fnm6wz/kiforahall |
+| Rules package | https://gno.land/p/g1sxrhkjssta3hz5ulypy05vmcj44nk7a5fnm6wz/goban |
+| `addpkg goban` tx | `rgN6GECbZf6KIAkomKtrEh79WoqczFKO7Fcg997J1Pg=` (height 2233269) |
+| `addpkg kifora` tx | `5bGVQa8bTec9QRe9yCnD7auL3r6PbTqBs+KpvGB6vh8=` (height 2233271) |
+| `addpkg kiforahall` tx | `DN5VPAs7oBE3AeyDmkVDaaEffnbb40rCvVS8NsycfFg=` (height 2233273) |
+
+Live on mainnet: a Daily Hunt solve, a full duel against the house bot (won by capture on move 21), and an open friendly 9×9 challenge and an open Atari Duel that anyone can join.
+
+### Earlier deployment (Onyx testnet, `onyx-1`)
 
 | | |
 |---|---|
@@ -164,7 +178,7 @@ docker run --rm -it -v "$PWD/gno:/work" -v "$PWD/scripts:/scripts" -v "<your key
   -e KEY=<key name> kifora-gno:1.8.1 sh /scripts/deploy-onyx.sh
 ```
 
-The web client defaults to Onyx (`?net=local` switches to gnodev). `npm run build` produces a static site in `web/dist`.
+The web client defaults to mainnet (`?net=onyx` for the testnet, `?net=local` for gnodev). `npm run build` produces a static site in `web/dist`.
 
 ## Demo
 

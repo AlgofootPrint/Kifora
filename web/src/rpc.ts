@@ -16,6 +16,9 @@ function utf8ToB64(s: string): string {
 
 export class RpcError extends Error {}
 
+/** A stalled node should show an error, not an endless loading state. */
+const RPC_TIMEOUT_MS = 12_000;
+
 /** Calls the realm's Render(path) through ABCI vm/qrender. */
 export async function qrender(net: Network, path: string, pkg = PKG_PATH): Promise<string> {
   const body = {
@@ -30,8 +33,10 @@ export async function qrender(net: Network, path: string, pkg = PKG_PATH): Promi
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(RPC_TIMEOUT_MS),
     });
-  } catch {
+  } catch (e: any) {
+    if (e?.name === 'TimeoutError') throw new RpcError(`${net.label} isn't responding right now. Try again in a minute.`);
     throw new RpcError(`Can't reach ${net.label} (${net.rpc}).`);
   }
   if (!res.ok) throw new RpcError(`${net.label} answered HTTP ${res.status}.`);
