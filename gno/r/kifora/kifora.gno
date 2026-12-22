@@ -221,6 +221,12 @@ func Challenge(cur realm, size int, komi string, color string, opponent address,
 		CreatedAt:   time.Now(),
 	}
 	matches.Set(idKey(id), m)
+	chain.Emit("ChallengeCreated",
+		"game", strconv.Itoa(id),
+		"from", caller.String(),
+		"opponent", opponent.String(),
+		"stake", strconv.FormatInt(stake, 10),
+	)
 	return id
 }
 
@@ -237,6 +243,7 @@ func Cancel(cur realm, id int) {
 	m.Status = Cancelled
 	m.EndedAt = time.Now()
 	pay(cur, m.Creator, m.Stake)
+	chain.Emit("ChallengeCancelled", "game", strconv.Itoa(id), "from", m.Creator.String(), "opponent", m.Invitee.String())
 }
 
 // Accept joins an open challenge, matching its stake exactly.
@@ -276,6 +283,29 @@ func Accept(cur realm, id int) {
 	now := time.Now()
 	m.StartedAt = now
 	m.LastMoveAt = now
+	chain.Emit("ChallengeAccepted",
+		"game", strconv.Itoa(id),
+		"challenger", m.Creator.String(),
+		"by", caller.String(),
+		"black", m.Black.String(),
+		"white", m.White.String(),
+	)
+}
+
+// emitTurn tells whoever acts next that it's their turn, and by when.
+// While playing that's the player on move; while scoring, the other player.
+func emitTurn(m *Match, by goban.Color, move string) {
+	next := by.Opponent()
+	if m.Game.Phase == goban.Playing {
+		next = m.Game.ToMove
+	}
+	chain.Emit("MovePlayed",
+		"game", strconv.Itoa(m.ID),
+		"by", m.addrOf(by).String(),
+		"move", move,
+		"next", m.addrOf(next).String(),
+		"deadline", strconv.FormatInt(m.Deadline().Unix(), 10),
+	)
 }
 
 func (m *Match) colorOf(a address) goban.Color {
@@ -326,6 +356,7 @@ func Play(cur realm, id int, point string) {
 		check(err)
 	}
 	m.LastMoveAt = time.Now()
+	emitTurn(m, c, strings.ToUpper(strings.TrimSpace(point)))
 }
 
 // Pass passes your turn. Two passes in a row start scoring.
@@ -333,6 +364,7 @@ func Pass(cur realm, id int) {
 	m, c := activeSeat(cur, id)
 	check(m.Game.Pass(c))
 	m.LastMoveAt = time.Now()
+	emitTurn(m, c, "PASS")
 }
 
 // Resign concedes the match.
@@ -422,6 +454,12 @@ func settle(cur realm, m *Match) {
 	w.Wins++
 	l.Losses++
 	m.RatingDelta = d
+	chain.Emit("GameEnded",
+		"game", strconv.Itoa(m.ID),
+		"winner", winner.String(),
+		"loser", loser.String(),
+		"payout", strconv.FormatInt(m.Payout, 10),
+	)
 }
 
 // expectedPermille[i] = 1000 / (1 + 10^(-25i/400)).
